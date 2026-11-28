@@ -57,6 +57,9 @@ CONCEPTS = [
     "IncomeTaxExpenseBenefit",
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
     "LongTermDebt",
+    # KO (and several consumer names) stop tagging LongTermDebt after FY2023 and report the
+    # combined figure instead; without this the DCF silently reads debt as zero.
+    "LongTermDebtAndCapitalLeaseObligations",
 ]
 
 

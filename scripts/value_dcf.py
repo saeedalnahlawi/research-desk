@@ -85,7 +85,18 @@ def main() -> int:
     tax = annual(con, t, "IncomeTaxExpenseBenefit")
     pbt = annual(con, t, "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest")
     interest = annual(con, t, "InterestExpense")
-    debt = annual(con, t, "LongTermDebt") or annual(con, t, "LongTermDebtNoncurrent")
+    # Debt: pick the first concept that actually covers the base year. Taking whichever
+    # dict is non-empty is wrong — KO stops tagging LongTermDebt after FY2023, so the old
+    # `or` chain selected an older series and read debt as zero for FY2025.
+    debt = {}
+    for _concept in ("LongTermDebtAndCapitalLeaseObligations", "LongTermDebt", "LongTermDebtNoncurrent"):
+        candidate = annual(con, t, _concept)
+        if candidate and max(rev) in candidate:
+            debt = candidate
+            break
+    else:
+        for _concept in ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligations", "LongTermDebtNoncurrent"):
+            debt.update(annual(con, t, _concept))
     cash = annual(con, t, "CashAndCashEquivalentsAtCarryingValue")
     con.close()
 
