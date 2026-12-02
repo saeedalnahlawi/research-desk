@@ -22,7 +22,8 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
-CIK = {"AAPL": "0000320193", "KO": "0000021344", "MSFT": "0000789019"}
+CIK = {"AAPL": "0000320193", "KO": "0000021344", "MSFT": "0000789019",
+       "AMZN": "0001018724"}
 UA = {"User-Agent": "Saeed Al-Nahlawi research saeed@nahlawi.com"}
 
 
@@ -81,7 +82,15 @@ def main() -> int:
     rev = revenue(con, t)
     ebit = annual(con, t, "OperatingIncomeLoss")
     da = annual(con, t, "DepreciationDepletionAndAmortization")
-    capex = annual(con, t, "PaymentsToAcquirePropertyPlantAndEquipment")
+    # Same trap as debt: several issuers stopped tagging PP&E capex years ago and report
+    # "productive assets" instead. Take whichever series actually covers the base year,
+    # otherwise a stale 2013-2016 series wins and capex reads as zero (or nearly).
+    capex = {}
+    for _concept in ("PaymentsToAcquireProductiveAssets", "PaymentsToAcquirePropertyPlantAndEquipment"):
+        candidate = annual(con, t, _concept)
+        if candidate and max(rev) in candidate:
+            capex = candidate
+            break
     tax = annual(con, t, "IncomeTaxExpenseBenefit")
     pbt = annual(con, t, "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest")
     interest = annual(con, t, "InterestExpense")
